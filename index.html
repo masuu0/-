@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title> Love </title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink: #ffafbd;
+            --sandy-pink: #ffafbd;
+            --deep-pink: #ff4d6d;
+            --glass-base: rgba(255, 255, 255, 0.1);
+            --border: rgba(255, 255, 255, 0.2);
+            --ios-bezier: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            height: 100vh; width: 100vw; background: #0d0105; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Outfit', sans-serif; perspective: 1200px;
+        }
+
+        #labyrinth {
+            position: fixed; inset: 0; z-index: -10;
+            background: radial-gradient(circle at center, #260a12 0%, #000 100%);
+            pointer-events: none;
+        }
+
+        .l-heart {
+            position: absolute; top: 50%; left: 50%;
+            width: 50px; height: 50px; fill: none;
+            stroke: var(--pink); stroke-width: 0.5; opacity: 0;
+            animation: slowZoom 7s linear forwards;
+        }
+
+        @keyframes slowZoom {
+            0% { transform: translate(-50%, -50%) translate3d(var(--xDir), 400px, -1200px) scale(0.1); opacity: 0; }
+            30% { opacity: 0.4; }
+            100% { transform: translate(-50%, -50%) translate3d(calc(var(--xDir) * 1.5), -800px, 800px) scale(8); opacity: 0; }
+        }
+
+        /* --- CARD SYSTEM (SMALLER VERSION) --- */
+        .scene { 
+            width: 80%; max-width: 290px; /* Pehle 340px tha */
+            height: 60vh; max-height: 420px; /* Pehle 500px tha */
+            z-index: 100; position: relative;
+            transition: transform 0.5s ease, opacity 0.5s ease;
+        }
+        
+        .flipper { 
+            position: relative; width: 100%; height: 100%; 
+            transform-style: preserve-3d; transition: transform 0.8s var(--ios-bezier); 
+        }
+        .is-flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute; inset: 0; backface-visibility: hidden;
+            background: var(--glass-base); backdrop-filter: blur(35px);
+            -webkit-backdrop-filter: blur(35px); border: 1px solid var(--border);
+            border-radius: 30px; padding: 20px 15px; display: flex;
+            flex-direction: column; align-items: center; justify-content: space-between;
+            text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        .card-back { transform: rotateY(180deg); }
+        
+        h1 { 
+            color: #f064d2; font-family: 'Playfair Display', serif; 
+            font-size: 1.1rem; /* Font thoda chota kiya */
+            font-style: italic; line-height: 1.2; 
+        }
+
+        .media-frame {
+            width: 100%; height: 50%; /* Space manage karne ke liye */
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; background: transparent; margin: 5px 0;
+        }
+
+        .media-frame img { 
+            max-width: 100%; max-height: 100%; 
+            object-fit: contain; border-radius: 12px;
+        }
+
+        /* --- ROUND BUTTONS --- */
+        .btn-stack { display: flex; gap: 8px; width: 100%; justify-content: center; align-items: center; }
+        
+        .btn {
+            flex: 1; min-width: 80px; max-width: 120px;
+            padding: 10px 5px; border-radius: 100px; 
+            border: 1px solid var(--border);
+            font-size: 0.75rem; font-weight: 600; cursor: pointer; color: #fff;
+            background: rgba(255, 255, 255, 0.1); 
+            transition: all 0.3s ease; 
+            text-transform: uppercase; letter-spacing: 0.5px;
+            backdrop-filter: blur(10px); outline: none;
+            display: flex; align-items: center; justify-content: center;
+        }
+        
+        .btn:hover { 
+            border-color: var(--sandy-pink);
+            box-shadow: 0 0 15px rgba(255, 175, 189, 0.6); 
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-final {
+            background: rgba(255, 77, 109, 0.15) !important;
+            border: 1px solid var(--deep-pink) !important;
+            animation: softPulse 2s infinite;
+            max-width: 180px;
+        }
+
+        @keyframes softPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* --- OVERLAY MODAL --- */
+        #overlay {
+            position: fixed; inset: 0; 
+            background: transparent;
+            display: none; align-items: center; justify-content: center; z-index: 5000;
+        }
+
+        .modal-card {
+            width: 80%; max-width: 290px; height: 60vh; max-height: 420px;
+            background: rgba(20, 0, 5, 0.9); 
+            backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px);
+            border: 1px solid var(--border);
+            border-radius: 30px; padding: 20px 15px; display: flex;
+            flex-direction: column; align-items: center; justify-content: space-between;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.9);
+        }
+
+        .pink-burst { position: fixed; fill: var(--deep-pink); pointer-events: none; z-index: 9999; animation: burstAnim 0.8s ease-out forwards; }
+        @keyframes burstAnim {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            100% { transform: translate(var(--bx), var(--by)) scale(1) rotate(var(--br)); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://www.pagalfree.com/musics/128-Sahiba%20-%20Phillauri%20128%20Kbps.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="labyrinth"></div>
+
+    <!-- MAIN SCENE -->
+    <div class="scene" id="mainScene">
+        <div class="flipper" id="pivotCard">
+            <!-- FRONT FACE -->
+            <div class="card-face card-front">
+                <h1 id="title-A">  </h1>
+                <div class="media-frame">
+                    <img id="gif-A" src="https://media.tenor.com/5DnP3ogMCFgAAAAi/what-huh.gif">
+                </div>
+                <div class="btn-stack" id="stack-A">
+                    <button class="btn" onclick="startExp()"> Han Jii 🥰</button>
+                    <button class="btn" onclick="openNo()">Nahi</button>
+                </div>
+            </div>
+            <!-- BACK FACE -->
+            <div class="card-face card-back">
+                <h1 id="title-B">...</h1>
+                <div class="media-frame">
+                    <img id="gif-B" src="">
+                </div>
+                <div class="btn-stack" id="stack-B">
+                    <button class="btn" onclick="advance()">Yes</button>
+                    <button class="btn" onclick="openNo()">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SORRY MODAL -->
+    <div id="overlay">
+        <div class="modal-card">
+            <div class="media-frame">
+                <img src="https://media1.tenor.com/m/aoltfLU93XcAAAAC/anger-slap.gif">
+            </div>
+            <h1>Mar khana hai? 😆</h1>
+            <div class="btn-stack">
+                <button class="btn" onclick="closeNo()"> Sorry 🥺 </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const hPath = `M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z`;
+
+        // Background hearts
+        setInterval(() => {
+            if (document.hidden) return;
+            const h = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            h.setAttribute("viewBox", "0 0 24 24"); h.classList.add('l-heart');
+            h.innerHTML = `<path d="${hPath}"/>`;
+            h.style.setProperty('--xDir', (Math.random() - 0.5) * 600 + 'px');
+            document.getElementById('labyrinth').appendChild(h);
+            setTimeout(() => h.remove(), 7000);
+        }, 800);
+
+        let curStep = 0;
+        let isFlipped = false;
+        const scenarios = [
+            { h: "Do You Love me? 💖", g: "https://media1.tenor.com/m/u6LMlpeMBHMAAAAC/love-you-forever.gif" },
+            { h: "You are so Special for me 😍", g: "https://media1.tenor.com/m/PGQpGswdmOQAAAAC/love-you-lots-bear.gif" },
+            { h: "Will you stay with me forever? ", g: "https://media1.tenor.com/m/AYT3R0aVwr0AAAAC/stay-with.gif" },
+            { h: "YAYY! I LOVE YOU FOREVER! 💍", g: "https://media1.tenor.com/m/Uvp13RLPHWEAAAAC/brown-and.gif" }
+        ];
+
+        function startExp() {
+            document.getElementById('bgMusic').play().catch(() => {});
+            advance();
+        }
+
+        function advance() {
+            if (curStep >= scenarios.length) return;
+            triggerBurst();
+            
+            const flipper = document.getElementById('pivotCard');
+            const data = scenarios[curStep];
+
+            if (!isFlipped) {
+                document.getElementById('title-B').innerText = data.h;
+                document.getElementById('gif-B').src = data.g;
+                flipper.classList.add('is-flipped');
+            } else {
+                document.getElementById('title-A').innerText = data.h;
+                document.getElementById('gif-A').src = data.g;
+                flipper.classList.remove('is-flipped');
+            }
+
+            curStep++;
+            isFlipped = !isFlipped;
+
+            if (curStep === scenarios.length) {
+                setTimeout(() => {
+                    const finalBtn = `<button class="btn btn-final" onclick="triggerBurst()">Love u too 💖</button>`;
+                    document.getElementById('stack-A').innerHTML = finalBtn;
+                    document.getElementById('stack-B').innerHTML = finalBtn;
+                }, 800);
+            }
+        }
+
+        function triggerBurst() {
+            for(let i=0; i < 20; i++) {
+                const b = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                b.setAttribute("viewBox", "0 0 24 24"); b.classList.add('pink-burst');
+                b.innerHTML = `<path d="${hPath}"/>`;
+                b.style.width = "18px"; b.style.height = "18px";
+                b.style.left = "50%"; b.style.top = "50%";
+                b.style.setProperty('--bx', (Math.random() - 0.5) * 600 + "px");
+                b.style.setProperty('--by', (Math.random() - 0.5) * 600 + "px");
+                b.style.setProperty('--br', Math.random() * 360 + "deg");
+                document.body.appendChild(b);
+                setTimeout(() => b.remove(), 800);
+            }
+        }
+
+        function openNo() {
+            document.getElementById('mainScene').style.opacity = '0';
+            document.getElementById('overlay').style.display = 'flex';
+        }
+
+        function closeNo() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('mainScene').style.opacity = '1';
+        }
+    </script>
+</body>
+</html>
